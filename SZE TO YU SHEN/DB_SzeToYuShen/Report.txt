@@ -1,0 +1,92 @@
+--Report 1 : Summary of Total Books Borrowed and Total Fines per Member (Nested Cursor Report)
+
+CREATE OR REPLACE PROCEDURE rpt_member_borrow_fine_summary
+IS
+  CURSOR member_cur IS
+    SELECT memberID, name FROM Member;
+
+  CURSOR borrow_fine_cur(p_memberID Member.memberID%TYPE) IS
+    SELECT 
+      COUNT(DISTINCT b.borrowID) AS totalBorrows,
+      NVL(SUM(f.fineAmount), 0) AS totalFines
+    FROM Borrow b
+    LEFT JOIN BorrowDetails bd ON b.borrowID = bd.borrowID
+    LEFT JOIN Fine f ON bd.fineID = f.fineID
+    WHERE b.memberID = p_memberID;
+
+BEGIN
+
+	DBMS_OUTPUT.PUT_LINE(CHR(10));
+
+  -- Header
+  DBMS_OUTPUT.PUT_LINE(
+    RPAD('Member ID', 12) || ' | ' ||
+    RPAD('Name', 24) || ' | ' ||
+    RPAD('Total Borrows', 15) || ' | ' ||
+    LPAD('Total Fines (RM)', 17)
+  );
+
+  -- Separator
+  DBMS_OUTPUT.PUT_LINE(
+    RPAD('-', 12, '-') || '-+-' ||
+    RPAD('-', 24, '-') || '-+-' ||
+    RPAD('-', 15, '-') || '-+-' ||
+    RPAD('-', 17, '-')
+  );
+
+  -- Data rows
+  FOR mrec IN member_cur LOOP
+    FOR bfrec IN borrow_fine_cur(mrec.memberID) LOOP
+      DBMS_OUTPUT.PUT_LINE(
+        RPAD(mrec.memberID, 12) || ' | ' ||
+        RPAD(mrec.name, 24) || ' | ' ||
+        RPAD(bfrec.totalBorrows, 15) || ' | ' ||
+        LPAD(TO_CHAR(bfrec.totalFines, '99990.00'), 17)
+      );
+      DBMS_OUTPUT.PUT_LINE(''); -- space after each row
+    END LOOP;
+  END LOOP;
+END;
+/
+
+--Report 2: Top Borrowers (Including All Members)
+
+CREATE OR REPLACE PROCEDURE rpt_all_member_borrow_count
+IS
+  CURSOR top_borrowers_cur IS
+    SELECT 
+      m.memberID,
+      m.name,
+      COUNT(b.borrowID) AS totalBorrows
+    FROM Member m
+    LEFT JOIN Borrow b ON m.memberID = b.memberID
+    GROUP BY m.memberID, m.name
+    ORDER BY totalBorrows DESC;
+
+BEGIN
+  DBMS_OUTPUT.PUT_LINE(CHR(10));
+
+  -- Header
+  DBMS_OUTPUT.PUT_LINE(
+    RPAD('Member ID', 10) || ' | ' ||
+    RPAD('Name', 20) || ' | ' ||
+    LPAD('Total Borrows', 13)
+  );
+
+  -- Separator
+  DBMS_OUTPUT.PUT_LINE(
+    RPAD('-', 10, '-') || '-+-' ||
+    RPAD('-', 20, '-') || '-+-' ||
+    RPAD('-', 13, '-')
+  );
+
+  -- Data rows
+  FOR rec IN top_borrowers_cur LOOP
+    DBMS_OUTPUT.PUT_LINE(
+      RPAD(rec.memberID, 10) || ' | ' ||
+      RPAD(rec.name, 20) || ' | ' ||
+      LPAD(rec.totalBorrows, 13)
+    );
+  END LOOP;
+END;
+/

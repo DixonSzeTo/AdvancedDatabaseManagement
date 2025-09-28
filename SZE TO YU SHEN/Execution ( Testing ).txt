@@ -1,0 +1,41 @@
+--Membership Registration 
+
+EXEC RegisterMember('Ali Musa', 'ali.musa@email.com', '0123456000', TO_DATE('2026-04-21', 'YYYY-MM-DD'));
+
+--Optional: Check if Registration Worked
+
+SELECT * FROM Member WHERE memberID = 'M016';
+SELECT * FROM Member ;
+
+--Procedures 
+
+EXEC get_member_details('M001');
+EXEC get_member_details('M999'); --Not Exist In System ,MemberID Error
+EXEC renew_membership('M002'); 
+EXEC renew_membership('M999'); --Not Exist In System , MemberID Error
+
+
+--Report
+
+EXEC rpt_member_borrow_fine_summary;
+EXEC rpt_all_member_borrow_count;
+
+--Query
+
+SELECT * FROM MemberStatusByYear;
+SELECT * FROM TopBookers;
+
+--Trigger  
+
+--Use the same email to register again , it will show error
+--Use invalid format phone number or duplication phone number to register , it will show error
+
+--Sequence
+SELECT sequence_name, last_number FROM user_sequences WHERE sequence_name = 'SEQ_MEMBERID'; --always able to check the next sequence of memberID 
+
+--Index
+
+SELECT * FROM Member WHERE name = 'Ali Musa';
+SELECT * FROM Member WHERE memberStatus = 'active';
+
+

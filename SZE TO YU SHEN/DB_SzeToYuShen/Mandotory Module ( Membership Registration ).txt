@@ -1,0 +1,45 @@
+--Module Membership Registration
+
+CREATE OR REPLACE PROCEDURE RegisterMember (
+  p_name         IN Member.name%TYPE,
+  p_email        IN Member.email%TYPE,
+  p_phone        IN Member.phoneNumber%TYPE,
+  p_expiryDate   IN Member.expiryDate%TYPE
+)
+IS
+  v_memberID Member.memberID%TYPE;
+  v_status   Member.memberStatus%TYPE;
+BEGIN
+  -- Generate new ID: 'M' || padded sequence
+  v_memberID := 'M' || LPAD(seq_memberID.NEXTVAL, 3, '0');
+
+  -- Determine status
+  IF p_expiryDate < SYSDATE THEN
+    v_status := 'expired';
+  ELSE
+    v_status := 'active';
+  END IF;
+
+  -- Insert new member
+  INSERT INTO Member (memberID, name, email, phoneNumber, expiryDate, memberStatus)
+  VALUES (v_memberID, p_name, p_email, p_phone, p_expiryDate, v_status);
+
+  -- Output confirmation message
+  DBMS_OUTPUT.PUT_LINE(CHR(10));
+  DBMS_OUTPUT.PUT_LINE('=============== MEMBER REGISTERED =================');
+  DBMS_OUTPUT.PUT_LINE(RPAD('Member ID   :', 15) || v_memberID);
+  DBMS_OUTPUT.PUT_LINE(RPAD('Name        :', 15) || p_name);
+  DBMS_OUTPUT.PUT_LINE(RPAD('Email       :', 15) || p_email);
+  DBMS_OUTPUT.PUT_LINE(RPAD('Phone       :', 15) || p_phone);
+  DBMS_OUTPUT.PUT_LINE(RPAD('Expiry Date :', 15) || TO_CHAR(p_expiryDate, 'YYYY-MM-DD'));
+  DBMS_OUTPUT.PUT_LINE(RPAD('Status      :', 15) || UPPER(v_status));
+  DBMS_OUTPUT.PUT_LINE('===================================================');
+
+EXCEPTION
+  WHEN OTHERS THEN
+    DBMS_OUTPUT.PUT_LINE(CHR(10));
+    DBMS_OUTPUT.PUT_LINE('----------------------------------------------------------------------------------------------------------------------');
+    DBMS_OUTPUT.PUT_LINE('Error: ' || SQLERRM);
+    DBMS_OUTPUT.PUT_LINE('----------------------------------------------------------------------------------------------------------------------');
+END;
+/

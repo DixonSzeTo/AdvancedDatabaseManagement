@@ -1,0 +1,49 @@
+SET SERVEROUTPUT ON;
+SET LINESIZE 200;
+SET PAGESIZE 50;
+
+--Sequence , Auto assign memberID in sequence
+
+DROP SEQUENCE seq_memberID;
+
+CREATE SEQUENCE seq_memberID
+START WITH 16
+INCREMENT BY 1
+NOCACHE;
+
+--View 1 : MemberStatusByYear
+
+CREATE OR REPLACE VIEW MemberStatusByYear AS
+SELECT 
+  TO_CHAR(EXTRACT(YEAR FROM joinDate)) AS "Join_Year",
+  memberStatus AS "Member_Status",
+  COUNT(*) AS "Member_Count"
+FROM Member
+GROUP BY EXTRACT(YEAR FROM joinDate), memberStatus
+ORDER BY "Join_Year";
+
+--View 2 : TopBookers
+
+CREATE OR REPLACE VIEW TopBookers AS
+SELECT 
+  m.memberID AS "Member ID",
+  m.name AS "Name",
+  COUNT(b.bookingID) AS "Total Bookings"
+FROM Member m
+LEFT JOIN Booking b ON m.memberID = b.memberID
+GROUP BY m.memberID, m.name
+ORDER BY "Total Bookings" DESC;
+
+--Index 1: idx_member_name
+
+DROP INDEX idx_member_name;
+
+CREATE INDEX idx_member_name
+ON Member(UPPER(name));
+
+--Index 2: idx_member_status
+
+DROP INDEX idx_member_status;
+
+CREATE INDEX idx_member_status
+ON Member(UPER(memberStatus));

@@ -1,0 +1,90 @@
+--Procedure 1: Get Member Details by ID
+
+CREATE OR REPLACE PROCEDURE get_member_details (
+  p_memberID IN Member.memberID%TYPE
+)
+IS
+  v_name         Member.name%TYPE;
+  v_email        Member.email%TYPE;
+  v_phone        Member.phoneNumber%TYPE;
+  v_joinDate     Member.joinDate%TYPE;
+  v_expiryDate   Member.expiryDate%TYPE;
+  v_status       Member.memberStatus%TYPE;
+BEGIN
+  SELECT name, email, phoneNumber, joinDate, expiryDate, memberStatus
+  INTO v_name, v_email, v_phone, v_joinDate, v_expiryDate, v_status
+  FROM Member
+  WHERE memberID = p_memberID;
+
+DBMS_OUTPUT.PUT_LINE(CHR(10));
+
+  -- Header
+  DBMS_OUTPUT.PUT_LINE('================= MEMBER DETAILS =================');
+  
+  -- Info Rows
+  DBMS_OUTPUT.PUT_LINE(RPAD('Member ID   :', 15) || p_memberID);
+  DBMS_OUTPUT.PUT_LINE(RPAD('Name        :', 15) || v_name);
+  DBMS_OUTPUT.PUT_LINE(RPAD('Email       :', 15) || v_email);
+  DBMS_OUTPUT.PUT_LINE(RPAD('Phone       :', 15) || v_phone);
+  DBMS_OUTPUT.PUT_LINE(RPAD('Join Date   :', 15) || TO_CHAR(v_joinDate, 'YYYY-MM-DD'));
+  DBMS_OUTPUT.PUT_LINE(RPAD('Expiry Date :', 15) || TO_CHAR(v_expiryDate, 'YYYY-MM-DD'));
+  DBMS_OUTPUT.PUT_LINE(RPAD('Status      :', 15) || INITCAP(v_status));
+
+  -- Footer
+  DBMS_OUTPUT.PUT_LINE('==================================================');
+
+EXCEPTION
+  WHEN NO_DATA_FOUND THEN
+    DBMS_OUTPUT.PUT_LINE(CHR(10));
+    DBMS_OUTPUT.PUT_LINE('================ MEMBER NOT FOUND ================');
+    DBMS_OUTPUT.PUT_LINE('Member ID "' || p_memberID || '" does not exist in the system.');
+    DBMS_OUTPUT.PUT_LINE('==================================================');
+END;
+/
+
+--Procedure: Renew Membership
+
+CREATE OR REPLACE PROCEDURE renew_membership (
+  p_memberID IN Member.memberID%TYPE
+)
+IS
+  v_currentStatus Member.memberStatus%TYPE;
+  v_old_expiry    Member.expiryDate%TYPE;
+  v_new_expiry    DATE := ADD_MONTHS(SYSDATE, 12);
+BEGIN
+  -- Step 1: Get current status and expiry
+  SELECT memberStatus, expiryDate
+  INTO v_currentStatus, v_old_expiry
+  FROM Member
+  WHERE memberID = p_memberID;
+
+  -- Step 2: Update expiry and status
+  UPDATE Member
+  SET expiryDate = v_new_expiry,
+      memberStatus = 'active'
+  WHERE memberID = p_memberID;
+
+  -- Step 3: Output tracking info (temporary)
+  DBMS_OUTPUT.PUT_LINE(CHR(10));
+  DBMS_OUTPUT.PUT_LINE('=============== MEMBERSHIP RENEWED ===============');
+  DBMS_OUTPUT.PUT_LINE('Member ID        : ' || p_memberID);
+  DBMS_OUTPUT.PUT_LINE('Previous Status  : ' || INITCAP(v_currentStatus));
+  DBMS_OUTPUT.PUT_LINE('Old Expiry Date  : ' || TO_CHAR(v_old_expiry, 'YYYY-MM-DD'));
+  DBMS_OUTPUT.PUT_LINE('New Expiry Date  : ' || TO_CHAR(v_new_expiry, 'YYYY-MM-DD'));
+  DBMS_OUTPUT.PUT_LINE('Current Status   : ACTIVE');
+  DBMS_OUTPUT.PUT_LINE('==================================================');
+
+EXCEPTION
+  WHEN NO_DATA_FOUND THEN
+    DBMS_OUTPUT.PUT_LINE(CHR(10));
+    DBMS_OUTPUT.PUT_LINE('================ MEMBER NOT FOUND ================');
+    DBMS_OUTPUT.PUT_LINE('Member ID "' || p_memberID || '" does not exist in the system.');
+    DBMS_OUTPUT.PUT_LINE('==================================================');
+  WHEN OTHERS THEN
+    DBMS_OUTPUT.PUT_LINE('=========== UNEXPECTED ERROR DURING RENEWAL ===========');
+    DBMS_OUTPUT.PUT_LINE(SQLERRM);
+    DBMS_OUTPUT.PUT_LINE('========================================================');
+END;
+/
+
+

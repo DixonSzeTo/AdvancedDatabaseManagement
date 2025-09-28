@@ -1,0 +1,35 @@
+--Trigger 1: Prevent Duplicate Email
+
+CREATE OR REPLACE TRIGGER trg_block_duplicate_email
+BEFORE INSERT ON Member
+FOR EACH ROW
+DECLARE
+  v_count NUMBER;
+BEGIN
+  SELECT COUNT(*) INTO v_count
+  FROM Member
+  WHERE LOWER(email) = LOWER(:NEW.email);
+
+  IF v_count > 0 THEN
+    RAISE_APPLICATION_ERROR(-20022, 
+      'Registration failed: Duplicate email "' || :NEW.email || '".');
+  END IF;
+END;
+/
+
+--Trigger 2: Block Invalid Phone Number Format
+
+CREATE OR REPLACE TRIGGER trg_block_invalid_phone
+BEFORE INSERT OR UPDATE ON Member
+FOR EACH ROW
+BEGIN
+  -- Check if phone number is not 10 or 11 digits
+  IF LENGTH(:NEW.phoneNumber) NOT IN (10, 11)
+     OR SUBSTR(:NEW.phoneNumber, 1, 2) != '01'
+     OR NOT REGEXP_LIKE(:NEW.phoneNumber, '^[0-9]+$') THEN
+
+    RAISE_APPLICATION_ERROR(-20023, 
+      'Invalid phone number. Must start with "01" and be 10 or 11 digits with numbers only.');
+  END IF;
+END;
+/

@@ -1,0 +1,32 @@
+-- Query 1: Count of active and expired members by year (Strategic Level)
+
+COLUMN "Join_Year" FORMAT A10;
+COLUMN "Member_Status" FORMAT A15;
+COLUMN "Member_Count" FORMAT 999;
+
+
+CREATE OR REPLACE VIEW MemberStatusByYear AS
+
+SELECT 
+  TO_CHAR(EXTRACT(YEAR FROM joinDate)) AS "Join_Year",
+  memberStatus AS "Member_Status",
+  COUNT(*) AS "Member_Count"
+FROM Member
+GROUP BY EXTRACT(YEAR FROM joinDate), memberStatus
+ORDER BY "Join_Year";
+
+--Query 2: Members with most facility bookings (Tactical Level)
+
+COLUMN "Member ID" FORMAT A10;
+COLUMN "Name" FORMAT A30;
+COLUMN "Total Bookings" FORMAT 999;
+
+CREATE OR REPLACE VIEW TopBookers AS
+SELECT 
+  m.memberID AS "Member ID",
+  m.name AS "Name",
+  COUNT(b.bookingID) AS "Total Bookings"
+FROM Member m
+LEFT JOIN Booking b ON m.memberID = b.memberID
+GROUP BY m.memberID, m.name
+ORDER BY "Total Bookings" DESC;
